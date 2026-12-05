@@ -191,3 +191,97 @@ The following tasks are pending:
 9. Complete final documentation and model verification.
 
 **Current status:** Feature engineering, preprocessing, validation setup and five initial regression model experiments completed. Part B remains in progress.
+
+## 9. Advanced Regression Models
+
+### 9.1 Random Forest Regression
+
+A Random Forest Regressor was implemented using 300 decision trees.
+
+Configuration:
+- Number of trees: 300
+- Maximum depth: 16
+- Minimum samples per leaf: 5
+- Maximum features: 0.8
+- Bootstrap sampling: Enabled
+- Out-of-bag scoring: Enabled
+- Random state: 42
+
+Results:
+
+| Metric | Result |
+|---|---:|
+| Training rows | 7,654 |
+| Validation rows | 1,914 |
+| OOB R² | 0.8146 |
+| Validation RMSE | 6.23 minutes |
+| Validation MAE | 4.83 minutes |
+| Validation R² | 0.8101 |
+
+**Top five impurity-based feature importances:**
+
+| Feature | Importance |
+|---|---:|
+| numeric__distance_km | 0.572111 |
+| numeric__avg_prep_min | 0.133109 |
+| categorical__distance_band_short | 0.071647 |
+| numeric__distance_rain_interaction | 0.066816 |
+| categorical__distance_band_medium | 0.025345 |
+
+**Top five permutation importances:**
+
+| Feature | Importance |
+|---|---:|
+| distance_km | 10.343734 |
+| restaurant_id | 2.745404 |
+| weather | 2.309394 |
+| order_ts | 0.865473 |
+| city | 0.006228 |
+
+Permutation importance measures the increase in validation RMSE when a feature is shuffled. A larger value indicates greater predictive contribution under this evaluation.
+
+### 9.2 XGBoost Regression
+
+XGBoost was implemented with early stopping using the same fixed validation split.
+
+Configuration:
+- Objective: `reg:squarederror`
+- Maximum boosting rounds: 1,000
+- Learning rate: 0.03
+- Maximum tree depth: 5
+- Minimum child weight: 3
+- Subsample: 0.8
+- Column sample by tree: 0.8
+- Early stopping rounds: 30
+- Evaluation metric: RMSE
+- Random state: 42
+
+Results:
+
+| Metric | Result |
+|---|---:|
+| Training rows | 7,654 |
+| Validation rows | 1,914 |
+| Best iteration | 174 |
+| Best validation RMSE | 6.1077 minutes |
+| Validation RMSE | 6.11 minutes |
+| Validation MAE | 4.68 minutes |
+| Validation R² | 0.8178 |
+
+Early stopping selected iteration 174 instead of using all 1,000 possible boosting rounds.
+
+## 10. Updated Validation Model Comparison
+
+| Model | Validation RMSE (minutes) |
+|---|---:|
+| Linear Regression | 6.03 |
+| KNN (K=13) | 7.35 |
+| Ridge | 6.03 |
+| Lasso | 6.01 |
+| ElasticNet | 6.02 |
+| Random Forest | 6.23 |
+| XGBoost | 6.11 |
+
+Lasso currently has the lowest validation RMSE among the evaluated models. Final model selection will be performed only after completing the remaining experiments.
+
+**Note:** No final test-set evaluation has been performed for these models yet.
