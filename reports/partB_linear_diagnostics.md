@@ -5,7 +5,7 @@
 | Metric | Result |
 |---|---:|
 | Training rows | 9568 |
-| Original numerical features | 13 |
+| Original numerical features | 12 |
 | Original categorical features | 6 |
 | Numerical features used in diagnostics | 12 |
 | Transformed feature columns | 30 |

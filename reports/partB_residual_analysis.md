@@ -7,9 +7,9 @@ Residual is defined as actual delivery time minus predicted delivery time.
 | Metric | Result |
 |---|---:|
 | Test orders | 2392 |
-| Residual mean | 0.0038 minutes |
-| Residual standard deviation | 6.1110 minutes |
-| Mean absolute error | 4.6502 minutes |
+| Residual mean | 0.0032 minutes |
+| Residual standard deviation | 6.1093 minutes |
+| Mean absolute error | 4.6504 minutes |
 
 A typical prediction is approximately 4.65 minutes away from the actual delivery time on average, measured by MAE.
 
@@ -17,11 +17,11 @@ A typical prediction is approximately 4.65 minutes away from the actual delivery
 
 | Segment   |   Orders |   RMSE |   Residual Mean |   Residual Std |
 |:----------|---------:|-------:|----------------:|---------------:|
-| Bengaluru |      518 |  5.859 |           0.067 |          5.865 |
-| Delhi     |      450 |  5.957 |           0.138 |          5.962 |
-| Hyderabad |      426 |  5.898 |           0.193 |          5.902 |
-| Mumbai    |      525 |  6.1   |           0.062 |          6.106 |
-| Pune      |      473 |  6.692 |          -0.429 |          6.685 |
+| Bengaluru |      518 |  5.864 |           0.073 |          5.869 |
+| Delhi     |      450 |  5.961 |           0.14  |          5.966 |
+| Hyderabad |      426 |  5.888 |           0.183 |          5.892 |
+| Mumbai    |      525 |  6.1   |           0.06  |          6.105 |
+| Pune      |      473 |  6.685 |          -0.428 |          6.678 |
 
 ## RMSE by distance band
 
@@ -34,18 +34,22 @@ Orders with missing distance are excluded from these three bands and reported se
 
 | Segment          |   Orders |   RMSE |   Residual Mean |   Residual Std |
 |:-----------------|---------:|-------:|----------------:|---------------:|
-| Short (<=3 km)   |      950 |  5.069 |           0.116 |          5.071 |
-| Medium (>3-7 km) |     1021 |  5.501 |          -0.334 |          5.493 |
-| Long (>7 km)     |      330 |  6.836 |           0.387 |          6.836 |
-| Distance missing |       91 | 14.282 |           1.24  |         14.307 |
+| Short (<=3 km)   |      950 |  5.073 |           0.109 |          5.075 |
+| Medium (>3-7 km) |     1021 |  5.499 |          -0.339 |          5.491 |
+| Long (>7 km)     |      330 |  6.836 |           0.391 |          6.836 |
+| Distance missing |       91 | 14.257 |           1.327 |         14.273 |
 
 ## Interpretation
 
-The residual standard deviation increases from 5.071 minutes for short-distance orders to 5.493 minutes for medium-distance orders and 6.836 minutes for long-distance orders. This indicates that prediction errors generally become more spread out as delivery distance increases. Orders with missing distance information have the highest RMSE (14.282 minutes) and residual standard deviation (14.307 minutes), making them the least reliable segment. Among cities, Pune has the highest RMSE at 6.692 minutes.
+Compare residual standard deviation across the short, medium and long distance bands to determine whether error spread widens with distance. The segment with the highest RMSE is the least reliable by prediction error magnitude.
 
-The overall MAE of 4.6502 minutes indicates that predictions are approximately 4.65 minutes away from actual delivery times on average.
+The model provides a useful average ETA, but individual delivery times can vary due to operational conditions and information not available at prediction time. Estimates for the least reliable segment should be presented with additional uncertainty rather than as exact arrival times.
 
-**Limitations:**
+## Model artefact
 
-1. Orders with missing distance information are the least reliable segment, with an RMSE of 14.282 minutes, so their ETA predictions should be treated with additional caution.
-2. Even when distance is available, long-distance deliveries have higher prediction errors, and unobserved operational disruptions may cause actual delivery times to differ from predicted values.
+- Model: Lasso Regression
+- File: models/eta_pipeline.joblib
+- SHA-256: `7d35f4c2fa78e006d6549c04aef4d3027c8412bd525e3d09040c48b207bab76b`
+- Size: 0.0039 MB
+
+Only load model artefacts from trusted sources.

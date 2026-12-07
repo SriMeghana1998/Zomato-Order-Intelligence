@@ -48,7 +48,7 @@ The following features were created:
 | `hour_sin` | Sine transformation of hour |
 | `hour_cos` | Cosine transformation of hour |
 | `restaurant_frequency` | Training-data frequency of restaurant orders |
-| `is_rainy` | Indicates rainy or heavily rainy weather |
+| `is_rainy` | Internal indicator used to calculate the distance-rain interaction; not passed separately to the model |
 | `distance_rain_interaction` | Interaction between delivery distance and rain |
 | `distance_band` | Distance grouped into short, medium and long |
 
@@ -64,6 +64,7 @@ Unseen restaurant IDs receive a frequency value of zero.
 
 The `avg_prep_min` feature represents historical restaurant preparation performance. `prep_time_min` and `rider_load` were excluded because they are not guaranteed to be available at ETA prediction time.
 
+
 ## 4. Preprocessing Pipeline
 
 A reusable Scikit-learn pipeline was implemented.
@@ -77,13 +78,13 @@ The pipeline consists of:
 
 For linear models, `OneHotEncoder` uses `drop="first"` and `handle_unknown="ignore"`.
 
-Original preprocessing verification:
+### Corrected preprocessing verification
 
 | Check | Result |
 |---|---:|
 | Training rows | 9,568 |
-| Transformed feature matrix | 9,568 × 31 |
-| Numerical features | 13 |
+| Transformed feature matrix | 9,568 x 30 |
+| Numerical features | 12 |
 | Categorical features | 6 |
 | Missing values after preprocessing | None |
 
@@ -91,25 +92,23 @@ The preprocessing pipeline is fitted on training data only.
 
 ### Design-matrix rank diagnostic
 
-A separate Linear Regression diagnostic was performed after excluding `is_rainy` from the diagnostic numerical feature list. This feature is exactly derivable from the weather dummy variables:
+The original feature list included `is_rainy` as a numerical predictor while also encoding `weather` categorically. Since the rainy indicator is completely determined by the weather categories, including both created perfect linear dependence.
 
-`is_rainy = weather_rain + weather_heavy_rain`
+The correction removed `is_rainy` from the numerical predictor list. The indicator remains available internally to calculate `distance_rain_interaction`.
 
-The diagnostic result was:
+The corrected shared pipeline was checked using a Linear Regression design matrix:
 
 | Metric | Result |
 |---|---:|
 | Training rows | 9,568 |
-| Numerical features used | 12 |
+| Numerical features | 12 |
 | Categorical features | 6 |
 | Transformed feature columns | 30 |
 | Columns including intercept | 31 |
 | Matrix rank | 31 |
 | Full-rank verification | PASS |
 
-The diagnostic matrix was full rank, including the intercept.
-
-**Implementation note:** This verification applies to the diagnostic-only model with `is_rainy` excluded. The shared feature pipeline still contains `is_rainy`, so its original design matrix remains rank deficient by one. The diagnostic result should not be interpreted as proof that the original shared pipeline is full rank.
+The corrected shared feature pipeline is full rank, including the intercept. The redundant rainy-weather predictor is no longer included separately.
 
 ## 5. Validation Strategy
 
@@ -199,7 +198,7 @@ ElasticNet combines L1 (Lasso) and L2 (Ridge) regularisation.
 
 ## 7. Linear Regression Coefficient Interpretation
 
-A diagnostic Linear Regression model was fitted using the training data with the redundant `is_rainy` numerical feature excluded.
+A diagnostic Linear Regression model was fitted using the corrected shared feature pipeline. The redundant `is_rainy` numerical predictor is excluded, while the indicator is retained internally to calculate the distance-rain interaction.
 
 Numerical features were standardized. Their coefficients represent the estimated change in delivery time, in minutes, for a one-standard-deviation increase in the feature, holding the other transformed features constant.
 
@@ -432,6 +431,7 @@ The training dataset SHA256 data version is:
 
 Test metrics are recorded only in the final experiment row. Tuning runs use validation and cross-validation results for model selection.
 
+
 ## 12. Final Model Selection and Test Evaluation
 
 Lasso Regression was selected based on its validation performance.
@@ -453,19 +453,19 @@ Final test results:
 | Metric | Result |
 |---|---:|
 | Test orders | 2,392 |
-| Test RMSE | 6.1097 minutes |
-| Test MAE | 4.6502 minutes |
-| Test R² | 0.8284 |
+| Test RMSE | 6.1081 minutes |
+| Test MAE | 4.6504 minutes |
+| Test R? | 0.8285 |
 | Baseline test RMSE | 14.75 minutes |
-| RMSE improvement | 58.58% |
+| RMSE improvement | 58.59% |
 | Required improvement | 30% |
 | Target achieved | Yes |
 
-The final test RMSE of 6.1097 minutes is below the required threshold of 10.33 minutes.
+The final test RMSE of 6.1081 minutes is below the required threshold of 10.33 minutes.
 
 The improvement is calculated as:
 
-`((14.75 - 6.1097) / 14.75) × 100 = 58.58%`
+`((14.75 - 6.1081) / 14.75) x 100 = 58.59%`
 
 The test dataset was reserved for final evaluation and was not used for hyperparameter selection.
 
@@ -473,11 +473,11 @@ The test dataset was reserved for final evaluation and was not used for hyperpar
 
 | Actual delivery time | Predicted delivery time | Prediction error |
 |---:|---:|---:|
-| 44.00 | 51.89 | -7.89 |
-| 60.50 | 49.75 | 10.75 |
-| 57.00 | 59.42 | -2.42 |
-| 38.60 | 41.00 | -2.40 |
-| 58.00 | 49.16 | 8.84 |
+| 44.00 | 51.71 | -7.71 |
+| 60.50 | 49.57 | 10.93 |
+| 57.00 | 59.46 | -2.46 |
+| 38.60 | 41.11 | -2.51 |
+| 58.00 | 49.27 | 8.73 |
 
 Prediction error is calculated as actual minus predicted delivery time.
 
@@ -494,20 +494,21 @@ The final pipeline was saved using joblib compression.
 
 Final model SHA256:
 
-`035b1e70690288bffdd86e5725de0a67ddb2265853c6227df75ddae83ff6fbb8`
+`7d35f4c2fa78e006d6549c04aef4d3027c8412bd525e3d09040c48b207bab76b`
+
 
 ## 14. Test Residual and Segment Analysis
 
-Residual analysis was performed using the final saved pipeline and the test dataset.
+Residual analysis was performed using the corrected final saved pipeline and the test dataset.
 
 Overall test results:
 
 | Metric | Result |
 |---|---:|
 | Test orders | 2,392 |
-| Residual mean | 0.0038 minutes |
-| Residual standard deviation | 6.1110 minutes |
-| MAE | 4.6502 minutes |
+| Residual mean | 0.0032 minutes |
+| Residual standard deviation | 6.1093 minutes |
+| MAE | 4.6504 minutes |
 
 The residual mean is close to zero, indicating little overall systematic overprediction or underprediction.
 
@@ -515,11 +516,11 @@ The residual mean is close to zero, indicating little overall systematic overpre
 
 | City | Orders | RMSE (minutes) | Residual mean | Residual std |
 |---|---:|---:|---:|---:|
-| Bengaluru | 518 | 5.859 | 0.067 | 5.865 |
-| Delhi | 450 | 5.957 | 0.138 | 5.962 |
-| Hyderabad | 426 | 5.898 | 0.193 | 5.902 |
-| Mumbai | 525 | 6.100 | 0.062 | 6.106 |
-| Pune | 473 | 6.692 | -0.429 | 6.685 |
+| Bengaluru | 518 | 5.864 | 0.073 | 5.869 |
+| Delhi | 450 | 5.961 | 0.140 | 5.966 |
+| Hyderabad | 426 | 5.888 | 0.183 | 5.892 |
+| Mumbai | 525 | 6.100 | 0.060 | 6.105 |
+| Pune | 473 | 6.685 | -0.428 | 6.678 |
 
 Pune has the highest city-wise RMSE.
 
@@ -527,10 +528,10 @@ Pune has the highest city-wise RMSE.
 
 | Distance segment | Orders | RMSE (minutes) | Residual mean | Residual std |
 |---|---:|---:|---:|---:|
-| Short (up to 3 km) | 950 | 5.069 | 0.116 | 5.071 |
-| Medium (above 3 to 7 km) | 1,021 | 5.501 | -0.334 | 5.493 |
-| Long (above 7 km) | 330 | 6.836 | 0.387 | 6.836 |
-| Missing distance | 91 | 14.282 | 1.240 | 14.307 |
+| Short (up to 3 km) | 950 | 5.073 | 0.109 | 5.075 |
+| Medium (above 3 to 7 km) | 1,021 | 5.499 | -0.339 | 5.491 |
+| Long (above 7 km) | 330 | 6.836 | 0.391 | 6.836 |
+| Missing distance | 91 | 14.257 | 1.327 | 14.273 |
 
 Prediction error spread increases from short-distance to medium-distance and long-distance orders.
 
@@ -540,7 +541,7 @@ Orders with missing distance have the highest RMSE and are the least reliable se
 
 The final model has an overall MAE of approximately 4.65 minutes, meaning its average absolute prediction error is about 4.65 minutes.
 
-Missing-distance orders are the least reliable segment, with an RMSE of 14.282 minutes, so predictions for these orders should be treated cautiously. Long-distance orders have higher prediction errors than short-distance orders, and unexpected operational disruptions may further affect actual delivery times.
+Missing-distance orders are the least reliable segment, with an RMSE of 14.257 minutes, so predictions for these orders should be treated cautiously. Long-distance orders have higher prediction errors than short-distance orders, and unexpected operational disruptions may further affect actual delivery times.
 
 Detailed residual results are available in:
 
@@ -552,18 +553,18 @@ Test residual records are available in:
 
 ## 15. Final Conclusion
 
-Part B successfully developed and evaluated a food delivery ETA regression pipeline.
+Part B successfully developed and evaluated a food delivery ETA regression pipeline using the corrected full-rank feature set.
 
 The final Lasso model achieved:
 
-- Test RMSE of 6.1097 minutes.
-- Test MAE of 4.6502 minutes.
-- Test R² of 0.8284.
-- 58.58% improvement over the baseline RMSE.
+- Test RMSE of 6.1081 minutes.
+- Test MAE of 4.6504 minutes.
+- Test R-squared (R²) of 0.8285.
+- 58.59% improvement over the baseline RMSE.
 - Model artifact size below the 25 MB requirement.
+- Full-rank design matrix with 31 columns including the intercept.
 
 The final model was saved, its SHA256 hash was recorded, and test residuals were evaluated across cities and delivery-distance segments.
 
-**Overall outcome:** The ETA prediction model achieved the required 30% test RMSE improvement target.
+**Overall outcome:** The ETA prediction model achieved the required 30% test RMSE improvement target. The corrected shared feature pipeline also passed the full-rank diagnostic.
 
-**Documentation note:** The Linear Regression rank diagnostic passed for a separate model excluding the redundant `is_rainy` feature. The shared feature pipeline retains that feature, so the full-rank property of the original pipeline remains an outstanding technical consideration.

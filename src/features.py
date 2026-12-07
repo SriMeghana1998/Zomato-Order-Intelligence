@@ -20,7 +20,6 @@ NUMERIC_FEATURES = [
     "hour_sin",
     "hour_cos",
     "is_peak_hour",
-    "is_rainy",
     "distance_rain_interaction"
 ]
 
