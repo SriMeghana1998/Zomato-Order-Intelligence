@@ -1,0 +1,21 @@
+{
+    "random_state": 42,
+    "validation_fraction": 0.2,
+    "input_features_before_encoding": 20,
+    "input_features_after_encoding": 32,
+    "fit_rows": 7654,
+    "validation_rows": 1914,
+    "test_rows": 2392,
+    "fit_cancelled": 501,
+    "fit_not_cancelled": 7153,
+    "validation_cancelled": 125,
+    "test_cancelled": 157,
+    "positive_class_weight": 14.27744510978044,
+    "leakage_columns_excluded": [
+        "cancelled",
+        "refund_issued",
+        "delivery_time_min"
+    ],
+    "preprocessing_fitted_on": "fit portion only",
+    "restaurant_frequency_fitted_on": "fit portion only"
+}
