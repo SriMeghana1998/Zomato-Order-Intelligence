@@ -1,0 +1,3 @@
+model,train_pr_auc,test_pr_auc,train_test_gap,max_depth,leaf_nodes
+Unrestricted Decision Tree,1.0,0.0819838702303798,0.9180161297696202,25,749
+Pruned Decision Tree,0.24356583046615765,0.21963087768585632,0.023934952780301333,5,24
