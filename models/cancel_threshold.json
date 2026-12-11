@@ -1,0 +1,14 @@
+{
+    "model": "LogisticRegression",
+    "positive_class": 1,
+    "threshold": 0.09,
+    "threshold_selection": "Minimum business cost on stratified 5-fold out-of-fold training probabilities",
+    "false_negative_cost_inr": 120,
+    "false_positive_cost_inr": 15,
+    "threshold_min": 0.05,
+    "threshold_max": 0.95,
+    "threshold_step": 0.01,
+    "random_state": 42,
+    "cv_splits": 5,
+    "oof_cost_inr_per_1000": 5678.302675585284
+}
